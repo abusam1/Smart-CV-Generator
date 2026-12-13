@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart CV generator</title>
+<meta name="claude:search" content="A guided CV and résumé builder that asks one question at a time: photo, full name, age and birth month, phone, email, a profile of at least 25 words, education, experience, skills, languages and a favourite colour. A live A4 preview updates beside the questions, and at the end four distinct CV designs in the chosen colour are offered to pick from and export as PDF. Works in Arabic (right to left), English and French; switching language also translates the answers already typed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121416);--ink:light-dark(#15181a,#eceff1);--mut:light-dark(#5b646a,#9aa4aa);--line:light-dark(#d5dade,#30363a);--field:light-dark(#fff,#1a1d20);--soft:light-dark(#f2f4f5,#1c2023);--stage:light-dark(#262c30,#0a0c0d);--bad:light-dark(#b3261e,#ff8a80);--a:#1e5aa8;--ai:#fff;--sans:"IBM Plex Sans Arabic",system-ui,sans-serif;--serif:"Source Serif 4","Noto Naskh Arabic",Georgia,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+@media(min-width:861px){html,body{height:100%}.app{height:100%}#q,#stage{overflow:auto}}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}}
+#q{display:flex;flex-direction:column;padding:22px max(4vw,16px) 28px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+.brand svg{flex:none}
+.top select{width:auto;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);padding:0 12px;font-size:16px}
+.prog{margin:26px 0 0;color:var(--mut);font-size:14px}
+.bar{display:block;height:6px;border-radius:3px;background:var(--soft);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--a);transition:width .3s}
+.card{flex:1;display:flex;flex-direction:column;justify-content:center;padding:28px 0;max-width:620px;width:100%}
+h1.qt{font-size:clamp(28px,3.2vw,40px);line-height:1.15;font-weight:600;margin:0 0 10px}
+.hint{color:var(--mut);margin:0 0 24px;max-width:60ch}
+.f{display:block;margin-bottom:14px}
+.f>span{display:block;font-size:14px;color:var(--mut);margin-bottom:6px}
+input:not([type=color]):not([type=file]),select,textarea{width:100%;font-size:18px;padding:13px 15px;border:1.5px solid var(--line);border-radius:12px;background:var(--field)}
+textarea{min-height:170px;resize:vertical;line-height:1.6}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,label.drop:focus-within{outline:3px solid color-mix(in srgb,var(--a) 45%,transparent);outline-offset:2px;border-color:var(--a)}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 14px}
+.err{color:var(--bad);font-weight:500;min-height:1.6em;margin:4px 0 0}
+.wc{font-size:14px;color:var(--mut);display:flex;align-items:center;gap:10px;margin-top:-4px}
+.wc b{font-weight:600;color:var(--ink)}
+.wc .m{flex:1;height:5px;border-radius:3px;background:var(--soft);overflow:hidden}
+.wc .m i{display:block;height:100%;background:var(--a)}
+.nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
+.btn{min-height:48px;padding:0 24px;border-radius:999px;border:1.5px solid var(--line);background:none;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{border-color:var(--mut)}
+.pri{background:var(--a);color:var(--ai);border-color:var(--a)}
+.pri:hover{border-color:var(--a);filter:brightness(1.08)}
+.lnk{background:none;border:0;color:var(--mut);min-height:44px;padding:0 8px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--field);cursor:pointer;font-weight:500}
+.chip[aria-pressed=true]{background:var(--a);border-color:var(--a);color:var(--ai)}
+.tag{display:inline-flex;align-items:center;gap:4px;padding-inline-start:14px;border-radius:999px;background:var(--soft);font-weight:500}
+.tag button{width:36px;height:36px;border:0;background:none;cursor:pointer;color:var(--mut);font-size:20px;line-height:1;border-radius:50%}
+.ent{border:1.5px solid var(--line);border-radius:14px;padding:16px 16px 4px;margin-bottom:14px}
+.ent .eh{display:flex;justify-content:space-between;align-items:center;margin:-6px 0 8px;font-weight:600}
+.drop{display:flex;align-items:center;gap:22px;cursor:pointer;flex-wrap:wrap}
+.drop .ci{width:168px;height:168px;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;overflow:hidden;background:var(--soft);color:var(--mut);flex:none}
+.drop .ci img{width:100%;height:100%;display:block}
+.drop.on .ci{border-style:solid;border-color:var(--a)}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:12px;max-width:460px;margin-bottom:20px}
+.sw button{aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}
+.cc{display:inline-flex;align-items:center;gap:12px;min-height:48px;cursor:pointer;font-weight:500}
+.cc input{width:52px;height:44px;border:0;padding:0;background:none;cursor:pointer}
+.thumbs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:8px}
+.th{display:block;width:100%;border:0;background:none;padding:0;cursor:pointer;text-align:start;font-weight:600}
+.th .fr{display:block;position:relative;aspect-ratio:794/1123;overflow:hidden;border-radius:8px;outline:2px solid var(--line);margin-bottom:8px;background:#fff}
+.th[aria-pressed=true] .fr{outline:3px solid var(--a);outline-offset:3px}
+.th small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+.sc{position:absolute;top:0;left:0;transform-origin:0 0}
+.edit{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.edit .chip{min-height:40px;font-size:14px;padding:0 12px}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+.toast{position:fixed;inset-inline:0;bottom:20px;margin:auto;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:12px;font-weight:500;z-index:9}
+.toast[hidden]{display:none}
+.wl h1.qt{font-size:clamp(34px,4.4vw,52px);line-height:1.05}
+.wl ul{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:10px}
+.wl li{display:flex;gap:12px;align-items:center}
+.wl li i{width:28px;height:28px;border-radius:50%;background:var(--a);color:var(--ai);display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:700;flex:none}
+#stage{background:var(--stage);padding:32px 16px 40px;display:flex;flex-direction:column;align-items:center;gap:14px}
+#stage .cap{color:#c9d0d4;font-size:14px;align-self:stretch;text-align:center}
+.sheet{position:relative;box-shadow:0 20px 50px rgba(0,0,0,.45);background:#fff;flex:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- CV paper: always light, sized in px for A4 at 96dpi ---------- */
+.cv{width:794px;min-height:1123px;background:#fff;color:#22272b;font:13.5px/1.6 var(--sans);text-align:start;overflow:hidden}
+.cv h1,.cv h2,.cv h3,.cv p,.cv ul{margin:0;padding:0}.cv ul{list-style:none}
+.cv .ph{display:block;object-fit:cover;flex:none}
+.cv .ini{display:flex;align-items:center;justify-content:center;font-weight:600;background:var(--cd);color:#fff}
+.cv .ct li{display:flex;gap:10px;align-items:flex-start;overflow-wrap:anywhere}
+.cv .ct svg{flex:none;margin-top:4px}
+.cv .xp{margin-bottom:16px}
+.cv .xp h3{font-size:15px;font-weight:700;color:#16191b}
+.cv .xp .meta{color:#5c656b;font-size:12.5px;margin-bottom:3px}
+.cv .xp p{white-space:pre-line}
+.cv .dots{display:flex;gap:5px}
+.cv .dots i{width:9px;height:9px;border-radius:50%}
+.cv .pro{white-space:pre-line}
+/* 1 sidebar */
+.t1{display:grid;grid-template-columns:262px 1fr}
+.t1 aside{background:var(--c);color:var(--ci);padding:46px 28px}
+.t1 .ph{width:152px;height:152px;border-radius:50%;margin:0 auto 10px;border:5px solid var(--cil)}
+.t1 .ini{font-size:54px}
+.t1 aside h3{font-size:15px;font-weight:700;margin:28px 0 12px;padding-bottom:7px;border-bottom:1px solid var(--cil)}
+.t1 .ct li{margin-bottom:9px;font-size:12.5px}
+.t1 .sk li{margin-bottom:6px;padding-inline-start:14px;position:relative}
+.t1 .sk li::before{content:"";position:absolute;inset-inline-start:0;top:9px;width:6px;height:6px;border-radius:50%;background:var(--ci)}
+.t1 .lg li{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.t1 .main{padding:54px 44px}
+.t1 h1{font-size:36px;line-height:1.15;font-weight:700;color:var(--cd)}
+.t1 .role{font-size:17px;color:var(--ct);font-weight:500;margin-top:8px}
+.t1 h2{font-size:17px;font-weight:700;color:var(--ct);margin:32px 0 14px;display:flex;align-items:center;gap:12px}
+.t1 h2::after{content:"";flex:1;height:1px;background:var(--cm)}
+.t1 .xp{position:relative;padding-inline-start:20px;border-inline-start:2px solid var(--cm);padding-bottom:4px}
+.t1 .xp::before{content:"";position:absolute;inset-inline-start:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--c);border:2px solid #fff}
+/* 2 banner */
+.t2 .band{background:var(--c);color:var(--ci);padding:50px 50px 44px;display:flex;align-items:center;justify-content:space-between;gap:32px}
+.t2 h1{font-size:40px;line-height:1.12;font-weight:700}
+.t2 .role{font-size:18px;margin-top:8px;opacity:.9}
+.t2 .ph{width:150px;height:150px;border-radius:22px;border:5px solid #fff}
+.t2 .ini{font-size:52px}
+.t2 .ct{background:var(--cl);padding:14px 50px;display:flex;flex-wrap:wrap;gap:8px 26px;font-size:12.5px;color:#2a3035}
+.t2 .cols{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:40px;padding:34px 50px}
+.t2 section{margin-bottom:28px}
+.t2 h2{font-size:16px;color:var(--ct);font-weight:700;margin-bottom:12px;padding-bottom:7px;border-bottom:2px solid var(--c)}
+.t2 .tg span{display:inline-block;background:var(--cl);color:var(--cd);border-radius:6px;padding:3px 10px;margin:0 0 7px;margin-inline-end:6px;font-weight:500;font-size:12.5px}
+.t2 .lg li{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.t2 .ed h3{font-size:14.5px;font-weight:700;color:#16191b}
+/* 3 classic */
+.t3{padding:62px 64px}
+.t3 header{display:flex;align-items:center;gap:26px;padding-bottom:26px;border-bottom:2.5px solid var(--c)}
+.t3 .ph{width:108px;height:108px;border-radius:50%}
+.t3 .ini{font-size:40px}
+.t3 h1{font-family:var(--serif);font-size:42px;line-height:1.15;font-weight:700;color:#16191b}
+.t3 .role{color:var(--ct);font-size:17px;margin-top:6px;font-weight:500}
+.t3 .row{display:grid;grid-template-columns:140px minmax(0,1fr);gap:28px;padding:20px 0;border-bottom:1px solid #e3e6e8}
+.t3 .row:last-child{border-bottom:0}
+.t3 h2{font-family:var(--serif);font-size:17px;color:var(--ct);font-weight:700;line-height:1.4}
+.t3 .ct{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px;font-size:12.5px}
+.t3 .inl span:not(:last-child)::after{content:"·";margin:0 9px;color:var(--c);font-weight:700}
+.t3 .xp{margin-bottom:14px}.t3 .xp:last-child{margin-bottom:0}
+.t3 .lg span b{font-weight:600}
+/* 4 centred */
+.t4 header{background:var(--cd);color:#fff;padding:50px 56px 40px;text-align:center}
+.t4 .ph{width:136px;height:136px;border-radius:50%;margin:0 auto 18px;border:4px solid var(--c)}
+.t4 .ini{font-size:48px;background:var(--c);color:var(--ci)}
+.t4 h1{font-size:38px;line-height:1.15;font-weight:700}
+.t4 .role{color:var(--chl);font-size:17px;margin-top:6px}
+.t4 .ct{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 24px;margin-top:20px;font-size:12.5px;color:#e4e8ea}
+.t4 .body{padding:38px 56px}
+.t4 section{margin-bottom:28px}
+.t4 h2{font-size:16px;font-weight:700;color:var(--ct);display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.t4 h2::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+.t4 h2::after{content:"";flex:1;height:1px;background:#e3e6e8}
+.t4 .xp{display:grid;grid-template-columns:118px minmax(0,1fr);gap:20px}
+.t4 .xp .per{color:var(--ct);font-weight:600;font-size:12.5px;padding-top:2px}
+.t4 .sk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 18px}
+.t4 .sk li{display:flex;gap:8px;align-items:flex-start}
+.t4 .sk svg{flex:none;margin-top:4px}
+.t4 .lg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 36px}
+.t4 .lg .tr{height:6px;border-radius:3px;background:var(--cl);margin-top:4px}
+.t4 .lg .tr i{display:block;height:100%;border-radius:3px;background:var(--c)}
+.t4 .lg span{display:flex;justify-content:space-between;font-size:12.5px}
+.t4 .lg span em{font-style:normal;color:#5c656b}
+</style>
+</head>
+<body>
+<div class="app">
+  <section id="q" aria-live="polite"></section>
+  <section id="stage" aria-label="Preview"><p class="cap" id="cap"></p><div class="sheet" id="sheet"><div class="sc" id="pv"></div></div></section>
+</div>
+<p class="toast" id="toast" role="status" hidden></p>
+<script>
+{
+const H2C='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+const JSPDF='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+const COLORS=['#1e5aa8','#0f7b8a','#2f7d4f','#7a1f3d','#c2410c','#b8860b','#4b3f8f','#c0306b','#2b2f33','#8a5a3c'];
+const STEPS=['welcome','photo','name','title','age','phone','email','city','profile','edu','exp','skills','langs','color','tpl'];
+
+const I18N={
+ar:{dir:'rtl',name:'العربية',app:'مولّد السيرة الذاتية',
+ w_t:'سيرتك الذاتية، سؤالاً بسؤال',w_p:'أجب عن أسئلة قصيرة وسنكتب سيرتك وأنت تراها تتشكل بجانبك. في النهاية اختر واحداً من أربعة تصاميم بلونك المفضل وصدّره PDF.',
+ w_1:'أسئلة قصيرة، سؤال واحد في كل مرة',w_2:'تصاميم مبنية على لونك وصورتك',w_3:'تصدير PDF جاهز للطباعة والإرسال',
+ start:'ابدأ',sample:'جرّب ببيانات تجريبية',next:'التالي',back:'رجوع',skip:'تخطَّ هذا السؤال',step:'السؤال {n} من {m}',resume:'تابع من حيث توقفت',
+ photo_q:'أرفق صورتك الشخصية',photo_h:'صورة واضحة للوجه بخلفية بسيطة. سنقصّها مربعة تلقائياً، ويمكنك تخطي هذا السؤال.',photo_b:'اختر صورة أو اسحبها هنا',photo_c:'تغيير الصورة',photo_x:'إزالة الصورة',
+ name_q:'ما هو اسمك الثلاثي؟',name_h:'الاسم الأول، اسم الأب، واسم العائلة.',name_e:'اكتب ثلاثة أسماء على الأقل.',
+ title_q:'ما هو مسماك الوظيفي أو مجال عملك؟',title_h:'مثل: مهندس برمجيات، محاسب، مصممة جرافيك.',title_e:'اكتب مسماك الوظيفي.',
+ age_q:'كم عمرك، وفي أي شهر وُلدت؟',age_l:'العمر',month_l:'شهر الميلاد',pick:'اختر',age_e:'أدخل عمراً بين 14 و 80 واختر شهر الميلاد.',
+ phone_q:'ما هو رقم هاتفك؟',phone_h:'مع رمز الدولة، مثل ‎+962 7 9555 0142',phone_e:'رقم الهاتف غير صحيح.',
+ email_q:'ما هو بريدك الإلكتروني؟',email_h:'سيظهر في قسم التواصل.',email_e:'البريد الإلكتروني غير صحيح.',
+ city_q:'أين تقيم؟',city_h:'المدينة والدولة. هذا السؤال اختياري.',
+ pro_q:'نبذة عنك: من أنت وماذا تعمل؟',pro_h:'هذه النبذة هي الملف الشخصي في أعلى سيرتك. لا تقل عن 25 كلمة.',pro_e:'النبذة قصيرة، أضف {n} كلمات أخرى على الأقل.',words:'{n} من 25 كلمة',
+ edu_q:'ما هو مستواك التعليمي؟',edu_h:'اختر أعلى مستوى وصلت إليه.',edu_e:'اختر مستواك التعليمي.',
+ levels:['ثانوية عامة','دبلوم','بكالوريوس','دبلوم عالٍ','ماجستير','دكتوراه'],major:'التخصص',school:'الجامعة أو المعهد',year:'سنة التخرج',
+ exp_q:'ما هي خبراتك العملية؟',exp_h:'أضف وظائفك، الأحدث أولاً. إن لم تكن لديك خبرة بعد فتخطَّ السؤال.',exp_e:'اكتب المسمى الوظيفي لكل خبرة.',job:'خبرة',role:'المسمى الوظيفي',org:'الشركة أو الجهة',from:'من سنة',to:'إلى سنة',to_ph:'اتركها فارغة إن كنت ما زلت فيها',desc:'ماذا أنجزت؟',add_exp:'أضف خبرة أخرى',rm:'حذف',present:'حتى الآن',
+ sk_q:'ما هي أبرز مهاراتك؟',sk_h:'اكتب المهارة واضغط Enter أو زر الإضافة. ثلاث مهارات على الأقل.',sk_e:'أضف ثلاث مهارات على الأقل.',sk_ph:'مثال: إدارة المشاريع',add:'أضف',
+ lg_q:'ما اللغات التي تتحدثها؟',lg_h:'أضف كل لغة ومستواك فيها.',lg_e:'أضف لغة واحدة على الأقل.',lang:'اللغة',level:'المستوى',lvls:['اللغة الأم','طلاقة','جيد جداً','جيد','مبتدئ'],add_lg:'أضف لغة',
+ col_q:'ما هو لونك المفضل؟',col_h:'سنبني ألوان سيرتك الذاتية كلها على هذا اللون.',col_c:'لون آخر من اختيارك',
+ tpl_q:'اختر تصميم سيرتك',tpl_h:'أربعة تصاميم بلونك وصورتك. اختر واحداً ثم صدّره PDF.',tpls:[['جانبي','عمود ملوّن للصورة والتواصل'],['ترويسة','شريط عريض باسمك وصورتك'],['كلاسيكي','هادئ ورسمي بخط النسخ'],['مركزي','ترويسة داكنة ومهارات بأعمدة']],
+ pdf:'تنزيل PDF',busy:'جارٍ تجهيز الملف…',ok:'تم حفظ الملف.',declined:'لم يتم الحفظ.',fail:'تعذّر إنشاء الملف، حاول مرة أخرى.',edit_l:'عدّل أي إجابة:',restart:'ابدأ من جديد',sample_n:'بيانات تجريبية للعرض، عدّلها من الأسئلة.',
+ nav:['الصورة','الاسم','المسمى','العمر','الهاتف','البريد','السكن','النبذة','التعليم','الخبرات','المهارات','اللغات','اللون'],
+ cap:'معاينة مباشرة',
+ s_pro:'الملف الشخصي',s_exp:'الخبرات العملية',s_edu:'التعليم',s_sk:'المهارات',s_lg:'اللغات',s_ct:'التواصل',ageF:'{a} سنة، مواليد شهر {m}',
+ nm:'الاسم الثلاثي',tt:'المسمى الوظيفي',tr_busy:'جارٍ ترجمة إجاباتك إلى العربية…',tr_ok:'تمت ترجمة إجاباتك.',tr_fail:'تعذّرت ترجمة الإجابات، بقيت كما هي.',tr_na:'الترجمة التلقائية غير متاحة هنا، تغيّرت لغة الواجهة فقط.'},
+en:{dir:'ltr',name:'English',app:'CV generator',
+ w_t:'Your CV, one question at a time',w_p:'Answer short questions and watch your CV take shape beside you. At the end, pick one of four designs in your favourite colour and export it as a PDF.',
+ w_1:'Short questions, one at a time',w_2:'Designs built on your colour and photo',w_3:'PDF export, ready to print or send',
+ start:'Start',sample:'Try with sample data',next:'Next',back:'Back',skip:'Skip this question',step:'Question {n} of {m}',resume:'Continue where you left off',
+ photo_q:'Attach your photo',photo_h:'A clear face photo on a plain background. We crop it square for you, and you can skip this.',photo_b:'Choose a photo or drop it here',photo_c:'Change photo',photo_x:'Remove photo',
+ name_q:'What is your full name?',name_h:'First name, middle (or father’s) name and family name.',name_e:'Enter at least three names.',
+ title_q:'What is your job title or field?',title_h:'For example: software engineer, accountant, graphic designer.',title_e:'Enter your job title.',
+ age_q:'How old are you, and which month were you born?',age_l:'Age',month_l:'Birth month',pick:'Choose',age_e:'Enter an age from 14 to 80 and pick your birth month.',
+ phone_q:'What is your phone number?',phone_h:'Include the country code, such as +1 555 010 2030.',phone_e:'That phone number doesn’t look right.',
+ email_q:'What is your email address?',email_h:'It goes in the contact section.',email_e:'That email address doesn’t look right.',
+ city_q:'Where do you live?',city_h:'City and country. This one is optional.',
+ pro_q:'About you: who are you and what do you do?',pro_h:'This becomes the profile at the top of your CV. Write at least 25 words.',pro_e:'Too short: add at least {n} more words.',words:'{n} of 25 words',
+ edu_q:'What is your level of education?',edu_h:'Pick the highest level you reached.',edu_e:'Pick your level of education.',
+ levels:['High school','Diploma','Bachelor’s degree','Postgraduate diploma','Master’s degree','PhD'],major:'Field of study',school:'University or school',year:'Graduation year',
+ exp_q:'What work experience do you have?',exp_h:'Add your jobs, most recent first. No experience yet? Skip this question.',exp_e:'Enter a job title for each entry.',job:'Job',role:'Job title',org:'Company or organisation',from:'From (year)',to:'To (year)',to_ph:'Leave empty if you still work there',desc:'What did you achieve?',add_exp:'Add another job',rm:'Remove',present:'Present',
+ sk_q:'What are your main skills?',sk_h:'Type a skill and press Enter or Add. At least three.',sk_e:'Add at least three skills.',sk_ph:'For example: project management',add:'Add',
+ lg_q:'Which languages do you speak?',lg_h:'Add each language and your level.',lg_e:'Add at least one language.',lang:'Language',level:'Level',lvls:['Native','Fluent','Very good','Good','Basic'],add_lg:'Add a language',
+ col_q:'What is your favourite colour?',col_h:'We build every colour of your CV from it.',col_c:'Pick your own colour',
+ tpl_q:'Choose your CV design',tpl_h:'Four designs in your colour, with your photo. Pick one, then export it as a PDF.',tpls:[['Sidebar','A coloured column for photo and contact'],['Banner','A wide band with your name and photo'],['Classic','Quiet and formal, with a serif name'],['Centred','A dark header and skills in columns']],
+ pdf:'Download PDF',busy:'Preparing your file…',ok:'File saved.',declined:'Not saved.',fail:'Couldn’t create the file. Please try again.',edit_l:'Edit any answer:',restart:'Start over',sample_n:'Sample data for the demo. Change it through the questions.',
+ nav:['Photo','Name','Title','Age','Phone','Email','Location','Profile','Education','Experience','Skills','Languages','Colour'],
+ cap:'Live preview',
+ s_pro:'Profile',s_exp:'Experience',s_edu:'Education',s_sk:'Skills',s_lg:'Languages',s_ct:'Contact',ageF:'{a} years old, born in {m}',
+ nm:'Full name',tt:'Job title',tr_busy:'Translating your answers into English…',tr_ok:'Your answers were translated.',tr_fail:'Couldn’t translate your answers; they were left as they are.',tr_na:'Automatic translation isn’t available here; only the interface changed.'},
+fr:{dir:'ltr',name:'Français',app:'Générateur de CV',
+ w_t:'Votre CV, une question à la fois',w_p:'Répondez à de courtes questions et voyez votre CV prendre forme à côté. À la fin, choisissez l’un des quatre modèles dans votre couleur préférée et exportez-le en PDF.',
+ w_1:'Des questions courtes, une à la fois',w_2:'Des modèles construits sur votre couleur et votre photo',w_3:'Export PDF prêt à imprimer ou envoyer',
+ start:'Commencer',sample:'Essayer avec un exemple',next:'Suivant',back:'Retour',skip:'Passer cette question',step:'Question {n} sur {m}',resume:'Reprendre où vous en étiez',
+ photo_q:'Ajoutez votre photo',photo_h:'Une photo nette du visage sur fond uni. Nous la recadrons en carré, et vous pouvez passer cette étape.',photo_b:'Choisir une photo ou la déposer ici',photo_c:'Changer la photo',photo_x:'Retirer la photo',
+ name_q:'Quel est votre nom complet ?',name_h:'Prénom, deuxième prénom (ou nom du père) et nom de famille.',name_e:'Saisissez au moins trois noms.',
+ title_q:'Quel est votre poste ou domaine ?',title_h:'Par exemple : ingénieur logiciel, comptable, graphiste.',title_e:'Saisissez votre poste.',
+ age_q:'Quel âge avez-vous, et quel est votre mois de naissance ?',age_l:'Âge',month_l:'Mois de naissance',pick:'Choisir',age_e:'Saisissez un âge de 14 à 80 ans et choisissez le mois.',
+ phone_q:'Quel est votre numéro de téléphone ?',phone_h:'Avec l’indicatif du pays, par exemple +33 6 55 50 12 34.',phone_e:'Ce numéro semble incorrect.',
+ email_q:'Quelle est votre adresse e-mail ?',email_h:'Elle apparaît dans la rubrique contact.',email_e:'Cette adresse semble incorrecte.',
+ city_q:'Où habitez-vous ?',city_h:'Ville et pays. Cette question est facultative.',
+ pro_q:'À propos de vous : qui êtes-vous et que faites-vous ?',pro_h:'Ce texte devient le profil en haut de votre CV. Au moins 25 mots.',pro_e:'Trop court : ajoutez au moins {n} mots.',words:'{n} mots sur 25',
+ edu_q:'Quel est votre niveau d’études ?',edu_h:'Choisissez le plus haut niveau atteint.',edu_e:'Choisissez votre niveau d’études.',
+ levels:['Baccalauréat','Diplôme professionnel','Licence','Diplôme de 3e cycle','Master','Doctorat'],major:'Spécialité',school:'Université ou école',year:'Année d’obtention',
+ exp_q:'Quelle est votre expérience professionnelle ?',exp_h:'Ajoutez vos postes, du plus récent au plus ancien. Pas encore d’expérience ? Passez la question.',exp_e:'Saisissez l’intitulé de chaque poste.',job:'Poste',role:'Intitulé du poste',org:'Entreprise ou organisme',from:'De (année)',to:'À (année)',to_ph:'Laissez vide si vous y êtes encore',desc:'Qu’avez-vous accompli ?',add_exp:'Ajouter un poste',rm:'Supprimer',present:'Aujourd’hui',
+ sk_q:'Quelles sont vos principales compétences ?',sk_h:'Saisissez une compétence puis Entrée ou Ajouter. Au moins trois.',sk_e:'Ajoutez au moins trois compétences.',sk_ph:'Par exemple : gestion de projet',add:'Ajouter',
+ lg_q:'Quelles langues parlez-vous ?',lg_h:'Ajoutez chaque langue et votre niveau.',lg_e:'Ajoutez au moins une langue.',lang:'Langue',level:'Niveau',lvls:['Langue maternelle','Courant','Très bon','Bon','Notions'],add_lg:'Ajouter une langue',
+ col_q:'Quelle est votre couleur préférée ?',col_h:'Toutes les couleurs de votre CV en découlent.',col_c:'Choisir une autre couleur',
+ tpl_q:'Choisissez le modèle de votre CV',tpl_h:'Quatre modèles dans votre couleur, avec votre photo. Choisissez-en un puis exportez-le en PDF.',tpls:[['Latéral','Une colonne colorée pour la photo et le contact'],['Bandeau','Un large bandeau avec votre nom et votre photo'],['Classique','Sobre et formel, nom en serif'],['Centré','En-tête sombre et compétences en colonnes']],
+ pdf:'Télécharger le PDF',busy:'Préparation du fichier…',ok:'Fichier enregistré.',declined:'Non enregistré.',fail:'Impossible de créer le fichier. Réessayez.',edit_l:'Modifier une réponse :',restart:'Recommencer',sample_n:'Exemple de démonstration, modifiable via les questions.',
+ nav:['Photo','Nom','Poste','Âge','Téléphone','E-mail','Lieu','Profil','Études','Expérience','Compétences','Langues','Couleur'],
+ cap:'Aperçu en direct',
+ s_pro:'Profil',s_exp:'Expérience',s_edu:'Formation',s_sk:'Compétences',s_lg:'Langues',s_ct:'Contact',ageF:'{a} ans, né(e) en {m}',
+ nm:'Nom complet',tt:'Poste',tr_busy:'Traduction de vos réponses en français…',tr_ok:'Vos réponses ont été traduites.',tr_fail:'Impossible de traduire vos réponses ; elles restent inchangées.',tr_na:'La traduction automatique n’est pas disponible ici ; seule l’interface a changé.'}};
+
+const SAMPLE={
+ar:{name:'ليلى خالد الحسن',title:'مصممة واجهات وتجربة مستخدم',age:'28',month:'4',phone:'+962 7 9555 0142',email:'layla.hassan@example.com',city:'عمّان، الأردن',
+ profile:'مصممة واجهات وتجربة مستخدم أعمل منذ ست سنوات على تحويل الخدمات المعقدة إلى تجارب رقمية بسيطة وواضحة. أبدأ كل مشروع من البحث مع المستخدمين، ثم أبني نماذج أولية أختبرها بسرعة، وأتعاون عن قرب مع فرق التطوير لضمان جودة التنفيذ حتى الإطلاق.',
+ edu:{level:2,major:'التصميم الجرافيكي',school:'كلية الفنون والتصميم',year:'2018'},
+ exp:[{role:'مصممة واجهات أولى',org:'مدار للحلول الرقمية',from:'2022',to:'',desc:'قيادة تصميم تطبيق خدمات مصرفية، وبناء نظام تصميم موحّد يستخدمه فريق من 12 مطوراً.'},{role:'مصممة جرافيك',org:'استوديو لون',from:'2018',to:'2022',desc:'تصميم هويات بصرية ومواد تسويقية لأكثر من 40 علامة تجارية محلية.'}],
+ skills:['Figma','أبحاث المستخدم','أنظمة التصميم','النماذج الأولية','Adobe Illustrator','HTML و CSS'],
+ langs:[{name:'العربية',lvl:0},{name:'الإنجليزية',lvl:1},{name:'الفرنسية',lvl:4}]},
+en:{name:'Layla Khaled Hassan',title:'UI and UX designer',age:'28',month:'4',phone:'+1 555 010 2030',email:'layla.hassan@example.com',city:'Amman, Jordan',
+ profile:'UI and UX designer with six years of experience turning complex services into simple, clear digital products. I start every project with user research, build prototypes I test quickly, and work closely with engineering teams to keep quality high through launch.',
+ edu:{level:2,major:'Graphic design',school:'College of Arts and Design',year:'2018'},
+ exp:[{role:'Senior UI designer',org:'Madar Digital',from:'2022',to:'',desc:'Lead designer on a banking app; built a shared design system used by a team of 12 engineers.'},{role:'Graphic designer',org:'Lawn Studio',from:'2018',to:'2022',desc:'Designed visual identities and marketing material for more than 40 local brands.'}],
+ skills:['Figma','User research','Design systems','Prototyping','Adobe Illustrator','HTML and CSS'],
+ langs:[{name:'Arabic',lvl:0},{name:'English',lvl:1},{name:'French',lvl:4}]}};
+
+const blank=()=>({lang:'ar',step:0,photo:'',name:'',title:'',age:'',month:'',phone:'',email:'',city:'',profile:'',edu:{level:-1,major:'',school:'',year:''},exp:[{role:'',org:'',from:'',to:'',desc:''}],skills:[],langs:[{name:'',lvl:0}],color:COLORS[0],tpl:0,sample:false});
+let S=blank(),err='',saved=false;
+try{const v=JSON.parse(localStorage.getItem('cvgen1')||'null');if(v){S=Object.assign(blank(),v);saved=S.step>0}}catch(e){}
+const store=()=>{try{localStorage.setItem('cvgen1',JSON.stringify(S))}catch(e){}};
+
+const L=()=>I18N[S.lang];
+const t=(k,o={})=>String(L()[k]).replace(/\{(\w+)\}/g,(_,x)=>o[x]);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wc=s=>String(s).trim().split(/\s+/).filter(Boolean).length;
+const months=()=>Array.from({length:12},(_,i)=>new Intl.DateTimeFormat(S.lang,{month:'long'}).format(new Date(2000,i,1)));
+const initials=n=>{const w=String(n).trim().split(/\s+/).filter(Boolean);const z=w.length>1?w[w.length-1].replace(/^ال(?=..)/,''):'';return w.length?(w[0][0]+(z?' '+z[0]:'')).toUpperCase():''};
+console.assert(wc('  a b\nc ')===3&&wc('')===0&&initials('Layla Khaled Hassan')==='L H'&&initials('ليلى خالد الحسن')==='ل ح','helpers');
+
+/* colour: one chosen hex gives the whole palette */
+const hsl=h=>{let r=parseInt(h.slice(1,3),16)/255,g=parseInt(h.slice(3,5),16)/255,b=parseInt(h.slice(5,7),16)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let H=0,s=0;if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);H=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;H*=60}return[H,s,l]};
+const hex=(h,s,l)=>{const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>Math.round(255*(l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1)))).toString(16).padStart(2,'0');return'#'+f(0)+f(8)+f(4)};
+const lum=h=>{const c=[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16)/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const pal=c=>{const[h,s,l]=hsl(c),light=lum(c)>.4;return{c,cd:hex(h,Math.min(s,.55),.16),ct:l>.42?hex(h,s,.36):c,cl:hex(h,Math.min(s,.7),.95),cm:hex(h,Math.min(s,.6),.84),chl:hex(h,Math.min(s,.8),.82),ci:light?'#16191b':'#ffffff',cil:light?'rgba(0,0,0,.22)':'rgba(255,255,255,.32)'}};
+const vars=P=>Object.entries(P).map(([k,v])=>`--${k}:${v}`).join(';');
+
+const ICONS={phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',pin:'<path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',cake:'<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V8m5 3V8m5 3V8M3 16c3 1.5 6-1.5 9 0s6-1.5 9 0"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>'};
+const ic=(n,col)=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
+
+/* data as the templates see it: escaped, with placeholders so an empty CV still reads as one */
+function data(){
+  const l=L(),M=months();
+  const exp=S.exp.filter(x=>x.role.trim()).map(x=>({role:esc(x.role),org:esc(x.org),per:esc([x.from,x.to||(x.from?l.present:'')].filter(Boolean).join(' – ')),desc:esc(x.desc)}));
+  const e=S.edu;
+  return{name:esc(S.name.trim()||l.nm),ini:esc(initials(S.name)),title:esc(S.title||l.tt),photo:S.photo,pro:esc(S.profile),
+   ct:[['phone',S.phone,1],['mail',S.email,1],['pin',S.city],['cake',S.age&&S.month!==''?t('ageF',{a:S.age,m:M[+S.month]}):S.age]].filter(x=>x[1]).map(([i,v,ltr])=>[i,ltr?`<bdi dir="ltr">${esc(v)}</bdi>`:esc(v)]),
+   exp,edu:e.level>=0?{lv:esc(l.levels[e.level]+(e.major?(S.lang==='ar'?' في ':' – ')+e.major:'')),sc:esc(e.school),yr:esc(e.year)}:null,
+   sk:S.skills.map(esc),lg:S.langs.filter(x=>x.name.trim()).map(x=>({n:esc(x.name),lv:esc(l.lvls[x.lvl]),d:5-x.lvl}))}}
+
+const photo=(d,P)=>d.photo?`<img class="ph" src="${d.photo}" alt="">`:`<div class="ph ini">${d.ini||'<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><circle cx="12" cy="9" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>'}</div>`;
+const dots=(n,on,off)=>`<span class="dots">${[1,2,3,4,5].map(i=>`<i style="background:${i<=n?on:off}"></i>`).join('')}</span>`;
+const xpList=d=>d.exp.map(x=>`<div class="xp"><h3>${x.role}</h3><p class="meta">${[x.org,x.per].filter(Boolean).join(' · ')}</p>${x.desc?`<p>${x.desc}</p>`:''}</div>`).join('');
+const eduBlock=d=>d.edu?`<div class="xp ed"><h3>${d.edu.lv}</h3><p class="meta">${[d.edu.sc,d.edu.yr].filter(Boolean).join(' · ')}</p></div>`:'';
+
+const TPL=[
+(d,l,P)=>`<aside>${photo(d,P)}
+ ${d.ct.length?`<h3>${l.s_ct}</h3><ul class="ct">${d.ct.map(([i,v])=>`<li>${ic(i,P.ci)}<span>${v}</span></li>`).join('')}</ul>`:''}
+ ${d.sk.length?`<h3>${l.s_sk}</h3><ul class="sk">${d.sk.map(s=>`<li>${s}</li>`).join('')}</ul>`:''}
+ ${d.lg.length?`<h3>${l.s_lg}</h3><ul class="lg">${d.lg.map(x=>`<li><span>${x.n}</span>${dots(x.d,P.ci,P.cil)}</li>`).join('')}</ul>`:''}
+</aside><div class="main"><h1>${d.name}</h1><p class="role">${d.title}</p>
+ ${d.pro?`<h2>${l.s_pro}</h2><p class="pro">${d.pro}</p>`:''}
+ ${d.exp.length?`<h2>${l.s_exp}</h2>${xpList(d)}`:''}
+ ${d.edu?`<h2>${l.s_edu}</h2>${eduBlock(d)}`:''}</div>`,
+(d,l,P)=>`<div class="band"><div><h1>${d.name}</h1><p class="role">${d.title}</p></div>${photo(d,P)}</div>
+ ${d.ct.length?`<ul class="ct">${d.ct.map(([i,v])=>`<li>${ic(i,P.ct)}<span>${v}</span></li>`).join('')}</ul>`:''}
+ <div class="cols"><div>${d.pro?`<section><h2>${l.s_pro}</h2><p class="pro">${d.pro}</p></section>`:''}${d.exp.length?`<section><h2>${l.s_exp}</h2>${xpList(d)}</section>`:''}</div>
+ <div>${d.edu?`<section><h2>${l.s_edu}</h2>${eduBlock(d)}</section>`:''}${d.sk.length?`<section><h2>${l.s_sk}</h2><p class="tg">${d.sk.map(s=>`<span>${s}</span>`).join('')}</p></section>`:''}
+ ${d.lg.length?`<section><h2>${l.s_lg}</h2><ul class="lg">${d.lg.map(x=>`<li><span>${x.n}</span>${dots(x.d,P.c,P.cm)}</li>`).join('')}</ul></section>`:''}</div></div>`,
+(d,l,P)=>{const row=(h,b)=>b?`<section class="row"><h2>${h}</h2><div>${b}</div></section>`:'';return`<header>${photo(d,P)}<div><h1>${d.name}</h1><p class="role">${d.title}</p></div></header>
+ ${row(l.s_ct,d.ct.length?`<ul class="ct">${d.ct.map(([i,v])=>`<li>${ic(i,P.ct)}<span>${v}</span></li>`).join('')}</ul>`:'')}
+ ${row(l.s_pro,d.pro&&`<p class="pro">${d.pro}</p>`)}${row(l.s_exp,xpList(d))}${row(l.s_edu,eduBlock(d))}
+ ${row(l.s_sk,d.sk.length?`<p class="inl">${d.sk.map(s=>`<span>${s}</span>`).join('')}</p>`:'')}
+ ${row(l.s_lg,d.lg.length?`<p class="inl lg">${d.lg.map(x=>`<span><b>${x.n}</b> (${x.lv})</span>`).join('')}</p>`:'')}`},
+(d,l,P)=>`<header>${photo(d,P)}<h1>${d.name}</h1><p class="role">${d.title}</p>
+ ${d.ct.length?`<ul class="ct">${d.ct.map(([i,v])=>`<li>${ic(i,P.chl)}<span>${v}</span></li>`).join('')}</ul>`:''}</header>
+ <div class="body">${d.pro?`<section><h2>${l.s_pro}</h2><p class="pro">${d.pro}</p></section>`:''}
+ ${d.exp.length?`<section><h2>${l.s_exp}</h2>${d.exp.map(x=>`<div class="xp"><p class="per">${x.per}</p><div><h3>${x.role}</h3>${x.org?`<p class="meta">${x.org}</p>`:''}${x.desc?`<p>${x.desc}</p>`:''}</div></div>`).join('')}</section>`:''}
+ ${d.edu?`<section><h2>${l.s_edu}</h2><div class="xp"><p class="per">${d.edu.yr}</p><div><h3>${d.edu.lv}</h3><p class="meta">${d.edu.sc}</p></div></div></section>`:''}
+ ${d.sk.length?`<section><h2>${l.s_sk}</h2><ul class="sk">${d.sk.map(s=>`<li>${ic('check',P.c)}<span>${s}</span></li>`).join('')}</ul></section>`:''}
+ ${d.lg.length?`<section><h2>${l.s_lg}</h2><div class="lg">${d.lg.map(x=>`<div><span>${x.n}<em>${x.lv}</em></span><div class="tr"><i style="width:${x.d*20}%"></i></div></div>`).join('')}</div></section>`:''}</div>`];
+
+const cvHTML=(i=S.tpl)=>{const P=pal(S.color);return`<div class="cv t${i+1}" dir="${L().dir}" lang="${S.lang}" style="${vars(P)}">${TPL[i](data(),L(),P)}</div>`};
+
+/* ---------- questions ---------- */
+const val=k=>k.split('.').reduce((o,p)=>o?.[p],S);
+const inp=(k,label,type='text',extra='')=>`<label class="f"><span>${label}</span><input id="f-${k.replace(/\./g,'-')}" data-k="${k}" type="${type}" value="${esc(val(k))}" ${extra}></label>`;
+const total=STEPS.length-1;
+
+const BODY={
+welcome:()=>{const l=L();return`<div class="wl"><h1 class="qt">${l.w_t}</h1><p class="hint">${l.w_p}</p><ul>${[l.w_1,l.w_2,l.w_3].map((x,i)=>`<li><i>${i+1}</i>${x}</li>`).join('')}</ul></div>`},
+photo:()=>`<label class="drop${S.photo?' on':''}" id="drop"><span class="ci">${S.photo?`<img src="${S.photo}" alt="">`:'<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="9" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>'}</span><span class="btn">${S.photo?t('photo_c'):t('photo_b')}</span><input id="f-photo" type="file" accept="image/*" hidden></label>${S.photo?`<p><button class="lnk" data-act="nophoto">${t('photo_x')}</button></p>`:''}`,
+name:()=>inp('name',t('nm'),'text','autocomplete="name"'),
+title:()=>inp('title',t('tt'),'text','autocomplete="organization-title"'),
+age:()=>`<div class="row2">${inp('age',t('age_l'),'number','min="14" max="80" inputmode="numeric"')}<label class="f"><span>${t('month_l')}</span><select id="f-month" data-k="month"><option value="">${t('pick')}</option>${months().map((m,i)=>`<option value="${i}"${String(S.month)===String(i)?' selected':''}>${m}</option>`).join('')}</select></label></div>`,
+phone:()=>inp('phone',t('phone_q').replace(/[؟?]\s*$/,''),'tel','autocomplete="tel" dir="ltr"'),
+email:()=>inp('email',t('email_q').replace(/[؟?]\s*$/,''),'email','autocomplete="email" dir="ltr"'),
+city:()=>inp('city',t('city_h').split(/[.。]/)[0],'text','autocomplete="address-level2"'),
+profile:()=>`<label class="f"><span class="vh" hidden>${t('pro_q')}</span><textarea id="f-profile" data-k="profile" aria-label="${esc(t('pro_q'))}">${esc(S.profile)}</textarea></label><p class="wc" id="wc"></p>`,
+edu:()=>`<div class="chips" role="group">${L().levels.map((x,i)=>`<button class="chip" data-act="lvl" data-i="${i}" aria-pressed="${S.edu.level===i}">${x}</button>`).join('')}</div>${inp('edu.major',t('major'))}<div class="row2">${inp('edu.school',t('school'))}${inp('edu.year',t('year'),'number','min="1950" max="2040" inputmode="numeric"')}</div>`,
+exp:()=>S.exp.map((x,i)=>`<div class="ent"><p class="eh"><span>${t('job')} ${i+1}</span>${S.exp.length>1?`<button class="lnk" data-act="rmexp" data-i="${i}">${t('rm')}</button>`:''}</p>${inp(`exp.${i}.role`,t('role'))}${inp(`exp.${i}.org`,t('org'))}<div class="row2">${inp(`exp.${i}.from`,t('from'),'number','inputmode="numeric"')}${inp(`exp.${i}.to`,t('to'),'number',`inputmode="numeric" placeholder="${esc(t('present'))}"`)}</div><label class="f"><span>${t('desc')}</span><textarea id="f-exp-${i}-desc" data-k="exp.${i}.desc" style="min-height:90px">${esc(x.desc)}</textarea></label></div>`).join('')+`<button class="btn" data-act="addexp">+ ${t('add_exp')}</button>`,
+skills:()=>`<div class="chips">${S.skills.map((s,i)=>`<span class="tag">${esc(s)}<button data-act="rmsk" data-i="${i}" aria-label="${esc(t('rm'))} ${esc(s)}">×</button></span>`).join('')}</div><div style="display:flex;gap:10px"><input id="f-skill" placeholder="${esc(t('sk_ph'))}" aria-label="${esc(t('sk_q'))}"><button class="btn" data-act="addsk">${t('add')}</button></div>`,
+langs:()=>S.langs.map((x,i)=>`<div class="row2" style="align-items:end">${inp(`langs.${i}.name`,t('lang'))}<label class="f"><span>${t('level')}</span><select id="f-langs-${i}-lvl" data-k="langs.${i}.lvl" data-num>${L().lvls.map((v,j)=>`<option value="${j}"${x.lvl===j?' selected':''}>${v}</option>`).join('')}</select></label>${S.langs.length>1?`<button class="lnk" data-act="rmlg" data-i="${i}" style="margin-bottom:14px">${t('rm')}</button>`:''}</div>`).join('')+`<button class="btn" data-act="addlg">+ ${t('add_lg')}</button>`,
+color:()=>`<div class="sw">${COLORS.map(c=>`<button style="background:${c}" data-act="col" data-c="${c}" aria-label="${c}" aria-pressed="${S.color===c}"></button>`).join('')}</div><label class="cc"><input type="color" id="f-color" value="${S.color}">${t('col_c')}</label>`,
+tpl:()=>`<div class="thumbs">${L().tpls.map(([n,s],i)=>`<button class="th" data-act="tpl" data-i="${i}" aria-pressed="${S.tpl===i}"><span class="fr"><span class="sc">${cvHTML(i)}</span></span>${n}<small>${s}</small></button>`).join('')}</div>
+ <div class="nav"><button class="btn pri" data-act="pdf" id="pdf">${ic('check','currentColor').replace(ICONS.check,'<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>')}${t('pdf')}</button><button class="lnk" data-act="restart">${t('restart')}</button></div>
+ ${S.sample?`<p class="note">${t('sample_n')}</p>`:''}
+ <p class="note">${t('edit_l')}</p><div class="edit">${L().nav.map((n,i)=>`<button class="chip" data-act="go" data-i="${i+1}">${n}</button>`).join('')}</div>`};
+
+const CHECK={
+name:()=>wc(S.name)<3&&'name_e',title:()=>!S.title.trim()&&'title_e',
+age:()=>(!(+S.age>=14&&+S.age<=80)||S.month==='')&&'age_e',
+phone:()=>!(/^\+?[\d\s().-]{7,20}$/.test(S.phone.trim())&&S.phone.replace(/\D/g,'').length>=7)&&'phone_e',
+email:()=>!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(S.email.trim())&&'email_e',
+profile:()=>wc(S.profile)<25&&'pro_e',edu:()=>S.edu.level<0&&'edu_e',
+exp:()=>S.exp.some(x=>!x.role.trim()&&(x.org+x.from+x.to+x.desc).trim())&&'exp_e',
+skills:()=>S.skills.length<3&&'sk_e',langs:()=>!S.langs.some(x=>x.name.trim())&&'lg_e'};
+const OPTIONAL=['photo','city','exp'];
+const QKEY={photo:'photo',name:'name',title:'title',age:'age',phone:'phone',email:'email',city:'city',profile:'pro',edu:'edu',exp:'exp',skills:'sk',langs:'lg',color:'col',tpl:'tpl'};
+
+const $q=document.getElementById('q'),$pv=document.getElementById('pv'),$sheet=document.getElementById('sheet');
+
+function render(focus=true){
+  const id=STEPS[S.step],l=L(),k=QKEY[id];
+  document.documentElement.lang=S.lang;document.documentElement.dir=l.dir;
+  document.documentElement.style.setProperty('--a',pal(S.color).c);document.documentElement.style.setProperty('--ai',pal(S.color).ci);
+  document.getElementById('cap').textContent=l.cap;
+  const msg=err&&t(err,{n:25-wc(S.profile)});
+  $q.innerHTML=`<div class="top"><span class="brand"><svg width="28" height="28" viewBox="0 0 28 28"><rect x="4" y="2" width="20" height="24" rx="3" fill="var(--a)"/><circle cx="14" cy="10" r="3.4" fill="var(--ai)"/><path d="M8 20h12M10 23h8" stroke="var(--ai)" stroke-width="1.8" stroke-linecap="round"/></svg>${l.app}</span>
+   <select id="f-lang" aria-label="Language">${Object.entries(I18N).map(([c,v])=>`<option value="${c}"${c===S.lang?' selected':''}>${v.name}</option>`).join('')}</select></div>
+   ${S.step?`<p class="prog">${t('step',{n:S.step,m:total})}<span class="bar"><i style="width:${S.step/total*100}%"></i></span></p>`:''}
+   <div class="card">${id==='welcome'?BODY.welcome():`<h1 class="qt">${t(k+'_q')}</h1><p class="hint">${t(k+'_h')}</p>${BODY[id]()}`}
+   <p class="err" id="err">${msg?esc(msg):''}</p>
+   ${id==='tpl'?`<div class="nav"><button class="btn" data-act="back">${l.back}</button></div>`:`<div class="nav">${S.step?`<button class="btn" data-act="back">${l.back}</button>`:''}
+    <button class="btn pri" data-act="next">${S.step?l.next:saved?l.resume:l.start}</button>
+    ${id==='welcome'?`<button class="lnk" data-act="sample">${l.sample}</button>${saved?`<button class="lnk" data-act="restart">${l.restart}</button>`:''}`:''}
+    ${OPTIONAL.includes(id)?`<button class="lnk" data-act="skip">${l.skip}</button>`:''}</div>`}</div>`;
+  if(id==='profile')words();
+  preview();fit();
+  if(focus){const f=$q.querySelector('.card input:not([type=file]):not([type=color]),.card textarea');f?f.focus({preventScroll:true}):null}
+}
+function words(){const n=wc(S.profile),w=document.getElementById('wc');if(w)w.innerHTML=`<b>${esc(t('words',{n}))}</b><span class="m"><i style="width:${Math.min(100,n/25*100)}%"></i></span>`}
+function preview(){$pv.innerHTML=cvHTML();fit()}
+function fit(){
+  const st=document.getElementById('stage'),cv=$pv.firstElementChild;
+  const s=Math.min(1,(st.clientWidth-32)/794),h=cv?cv.offsetHeight:1123;
+  $pv.style.transform=`scale(${s})`;$sheet.style.width=794*s+'px';$sheet.style.height=h*s+'px';
+  for(const sc of $q.querySelectorAll('.th .sc'))sc.style.transform=`scale(${sc.parentNode.clientWidth/794})`;
+}
+const resizer=new ResizeObserver(()=>fit());resizer.observe(document.getElementById('stage'));resizer.observe($q);
+
+function go(n){S.step=Math.max(0,Math.min(total,n));err='';saved=false;store();render();$q.scrollTo?.(0,0)}
+function next(){const id=STEPS[S.step];const e=CHECK[id]?.();if(e){err=e;render(false);document.getElementById('err').scrollIntoView({block:'nearest'});return}go(S.step+1)}
+function addSkill(){const f=document.getElementById('f-skill'),v=f.value.trim();if(v&&!S.skills.includes(v)){S.skills.push(v);err=''}f.value='';store();render()}
+
+function setK(k,v){const p=k.split('.'),last=p.pop();p.reduce((o,x)=>o[x],S)[last]=v}
+$q.addEventListener('input',e=>{const el=e.target;
+  if(el.id==='f-color'){S.color=el.value;store();preview();document.documentElement.style.setProperty('--a',el.value);document.documentElement.style.setProperty('--ai',pal(el.value).ci);for(const b of $q.querySelectorAll('.sw button'))b.setAttribute('aria-pressed','false');return}
+  if(!el.dataset.k)return;setK(el.dataset.k,el.hasAttribute('data-num')?+el.value:el.value);store();
+  if(err){err='';document.getElementById('err').textContent=''}
+  if(el.dataset.k==='profile')words();preview()});
+$q.addEventListener('change',e=>{const el=e.target;
+  if(el.id==='f-lang'){S.lang=el.value;store();render(false);translate(el.value)}
+  else if(el.id==='f-photo'&&el.files[0])loadPhoto(el.files[0]);
+  else if(el.dataset.k&&el.tagName==='SELECT'){setK(el.dataset.k,el.hasAttribute('data-num')?+el.value:el.value);store();preview()}});
+$q.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;const el=e.target;
+  if(el.id==='f-skill'){e.preventDefault();addSkill()}
+  else if(el.tagName==='INPUT'&&el.dataset.k&&!el.dataset.k.startsWith('exp.')&&!el.dataset.k.startsWith('langs.')){e.preventDefault();next()}});
+$q.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i;e.preventDefault();
+  ({next,back:()=>go(S.step-1),skip:()=>go(S.step+1),
+   sample:()=>{const sm=SAMPLE[S.lang==='ar'?'ar':'en'];S=Object.assign(blank(),JSON.parse(JSON.stringify(sm)),{lang:S.lang,color:S.color,tpl:S.tpl,sample:true});go(total)},
+   restart:()=>{S=Object.assign(blank(),{lang:S.lang});go(0)},
+   nophoto:()=>{S.photo='';store();render()},
+   lvl:()=>{S.edu.level=i;err='';store();render(false)},
+   addexp:()=>{S.exp.push({role:'',org:'',from:'',to:'',desc:''});store();render(false);document.getElementById(`f-exp-${S.exp.length-1}-role`).focus()},
+   rmexp:()=>{S.exp.splice(i,1);store();render(false)},
+   addsk:addSkill,rmsk:()=>{S.skills.splice(i,1);store();render(false)},
+   addlg:()=>{S.langs.push({name:'',lvl:3});store();render(false);document.getElementById(`f-langs-${S.langs.length-1}-name`).focus()},
+   rmlg:()=>{S.langs.splice(i,1);store();render(false)},
+   col:()=>{S.color=b.dataset.c;store();render(false)},
+   tpl:()=>{S.tpl=i;store();render(false)},
+   go:()=>go(i),pdf:()=>pdf(b)})[a]?.()});
+$q.addEventListener('dragover',e=>{if(e.target.closest('#drop'))e.preventDefault()});
+$q.addEventListener('drop',e=>{if(!e.target.closest('#drop'))return;e.preventDefault();const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/'))loadPhoto(f)});
+
+/* square-crop and shrink the photo so it stores and exports well */
+function loadPhoto(file){
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{const m=Math.min(img.width,img.height),c=document.createElement('canvas');c.width=c.height=480;
+    c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2.6,m,m,0,0,480,480);
+    S.photo=c.toDataURL('image/jpeg',.88);URL.revokeObjectURL(url);store();render(false)};
+  img.onerror=()=>{URL.revokeObjectURL(url);toast(t('fail'))};img.src=url}
+
+let tt;const toast=(m,keep)=>{const el=document.getElementById('toast');el.textContent=m;el.hidden=false;clearTimeout(tt);if(!keep)tt=setTimeout(()=>el.hidden=true,3500)};
+
+/* switching language also translates everything the person typed, through Claude */
+const LNAME={ar:'Arabic',en:'English',fr:'French'};
+let trBusy=false;
+async function translate(to){
+  const src={name:S.name,title:S.title,city:S.city,profile:S.profile,major:S.edu.major,school:S.edu.school,exp:S.exp.map(x=>({role:x.role,org:x.org,desc:x.desc})),skills:S.skills,langs:S.langs.map(x=>x.name)};
+  if(trBusy||!JSON.stringify(src).replace(/"[a-z]+":|[^\p{L}]/gu,''))return;
+  const sm=await Promise.resolve(window.claude?.use?.('sample')).catch(()=>null);
+  if(!sm){toast(t('tr_na'));return}
+  trBusy=true;const sel=document.getElementById('f-lang');if(sel)sel.disabled=true;toast(t('tr_busy'),true);
+  try{
+    const r=await sm.json(`Translate every text value of this CV data into ${LNAME[to]}. Reply with only the JSON, same keys, same array lengths and order.
+Rules: write personal names and company names in the target language's script (transliterate them, e.g. Arabic names into Latin letters for English and French, Latin names into Arabic letters for Arabic). Keep emails, phone numbers, years and software or brand names (Figma, Adobe Illustrator, HTML, CSS) unchanged. Keep empty strings empty. Write a natural, professional CV tone. If a value is already in ${LNAME[to]}, keep it.
+
+${JSON.stringify(src)}`,{modelTier:'quick'});
+    const str=(v,old)=>typeof v==='string'?v:old;
+    if(S.lang!==to)return; // the person switched again meanwhile
+    S.name=str(r.name,S.name);S.title=str(r.title,S.title);S.city=str(r.city,S.city);S.profile=str(r.profile,S.profile);
+    S.edu.major=str(r.major,S.edu.major);S.edu.school=str(r.school,S.edu.school);
+    S.exp.forEach((x,i)=>{const y=r.exp?.[i]||{};x.role=str(y.role,x.role);x.org=str(y.org,x.org);x.desc=str(y.desc,x.desc)});
+    if(Array.isArray(r.skills)&&r.skills.length===S.skills.length)S.skills=r.skills.map((v,i)=>str(v,S.skills[i]));
+    S.langs.forEach((x,i)=>{x.name=str(r.langs?.[i],x.name)});
+    store();render(false);toast(t('tr_ok'));
+  }catch(e){console.error(e);toast(t('tr_fail'))}
+  finally{trBusy=false;const s2=document.getElementById('f-lang');if(s2)s2.disabled=false}
+}
+let DL=null;Promise.resolve(window.claude?.use?.('downloads')).then(d=>DL=d||null).catch(()=>{});
+const lib=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
+
+async function pdf(btn){
+  const label=btn.innerHTML;btn.disabled=true;btn.textContent=t('busy');
+  try{
+    if(!window.html2canvas)await lib(H2C);if(!window.jspdf)await lib(JSPDF);await document.fonts.ready;
+    const box=document.createElement('div');box.style.cssText='position:fixed;top:0;left:-10000px;width:794px';box.innerHTML=cvHTML();document.body.append(box);
+    const el=box.firstElementChild;el.style.minHeight=Math.ceil(el.offsetHeight/1123-.02)*1123+'px';
+    const cv=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',logging:false});box.remove();
+    const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true}),ph=Math.round(cv.width*297/210),n=Math.max(1,Math.round(cv.height/ph));
+    for(let i=0;i<n;i++){ // shortcut: pages are cut at fixed A4 heights, a line can split across pages on very long CVs
+      const c=document.createElement('canvas');c.width=cv.width;c.height=ph;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,ph);x.drawImage(cv,0,-i*ph);
+      if(i)doc.addPage();doc.addImage(c.toDataURL('image/jpeg',.93),'JPEG',0,0,210,297)}
+    const blob=doc.output('blob'),fn=`CV - ${(S.name.trim()||'CV').replace(/[\\/:*?"<>|]/g,'')}.pdf`;
+    const dl=DL||await Promise.resolve(window.claude?.use?.('downloads')).catch(()=>null);
+    if(dl){await dl.save({filename:fn,data:blob});toast(t('ok'))}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+  }catch(e){toast(e?.code==='declined'?t('declined'):t('fail'));console.error(e)}
+  btn.disabled=false;btn.innerHTML=label}
+
+document.fonts?.ready.then(()=>fit());
+render(false);
+}
+</script>
+</body>
+</html>
